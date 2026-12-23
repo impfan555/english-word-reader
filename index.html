@@ -37,7 +37,7 @@
 </head>
 <body>
 <main>
-  <h1>英単語 発音チェック</h1><p class="lead">試作 v19（分割をやめて全体のみ）</p>
+  <h1>英単語 発音チェック</h1><p class="lead">試作 v20（smallモデル＋モアレ対策前処理）</p>
   <p class="lead">単語をタップすると発音します。辞書の録音音声がある単語はそちらを優先し、ない単語だけスマホの音声合成を使います。</p>
 
   <div class="toolbar">
@@ -70,6 +70,7 @@
       <button id="ocrBtn" type="button">写真を読み取る</button>
     </div>
     <p id="ocrStatus" aria-live="polite"></p>
+    <img id="ocrDebug" alt="OCR前処理後の画像（デバッグ用）" style="display:none;max-width:100%;border:1px solid var(--line);border-radius:12px;margin-top:10px">
   </section>
 
   <footer>
@@ -272,6 +273,20 @@ async function splitForOcr(file){
   } catch (e) { return [file]; }
 }
 
+async function moirePreprocess(file){
+  // 軽いぼかしでモアレを消し、コントラストを上げる（端末内処理）
+  const bmp = await createImageBitmap(await shrinkForOcr(file));
+  const canvas = document.createElement("canvas");
+  canvas.width = bmp.width; canvas.height = bmp.height;
+  const ctx = canvas.getContext("2d");
+  ctx.filter = "blur(1px) contrast(1.25) grayscale(1)";
+  ctx.drawImage(bmp, 0, 0);
+  const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.92));
+  const dbg = document.getElementById("ocrDebug");
+  if (dbg && blob) { dbg.src = URL.createObjectURL(blob); dbg.style.display = "block"; }
+  return blob || file;
+}
+
 document.getElementById("ocrBtn").addEventListener("click", async () => {
   const file = document.getElementById("photo").files[0] || document.getElementById("photoCamera").files[0];
   const ocrStatus = document.getElementById("ocrStatus");
@@ -288,13 +303,13 @@ document.getElementById("ocrBtn").addEventListener("click", async () => {
     }
     if (!PaddleOCR) throw new Error("OCRライブラリを取得できませんでした");
     const ocr = await PaddleOCR.create({
-      textDetectionModelName: "PP-OCRv6_tiny_det",
-      textRecognitionModelName: "PP-OCRv6_tiny_rec",
+      textDetectionModelName: "PP-OCRv6_small_det",
+      textRecognitionModelName: "PP-OCRv6_small_rec",
       ortOptions: { backend: "auto" }
     });
     const seen = new Set();
     const lines = [];
-    for (const part of [await shrinkForOcr(file)]) {
+    for (const part of [await moirePreprocess(file)]) {
       const [result] = await ocr.predict(part);
       const items = (result.items || [])
         .map(it => ({ text: (it.text || "").trim(), y: Math.min(...it.poly.map(pt => pt[1])), x: Math.min(...it.poly.map(pt => pt[0])) }))
