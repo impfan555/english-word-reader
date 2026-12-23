@@ -37,7 +37,7 @@
 </head>
 <body>
 <main>
-  <h1>英単語 発音チェック</h1><p class="lead">試作 v12（日本語の意味を併記）</p>
+  <h1>英単語 発音チェック</h1><p class="lead">試作 v13（最初は空っぽ）</p>
   <p class="lead">単語をタップすると発音します。辞書の録音音声がある単語はそちらを優先し、ない単語だけスマホの音声合成を使います。</p>
 
   <div class="toolbar">
@@ -53,7 +53,7 @@
     <textarea id="editor" aria-label="単語リスト"></textarea>
     <div class="row">
       <button class="primary" id="applyBtn" type="button">このリストで表示</button>
-      <button id="sampleBtn" type="button">写真の24語に戻す</button>
+      <button id="sampleBtn" type="button">写真の24語を入れる</button>
     </div>
   </section>
 
@@ -342,7 +342,7 @@ document.getElementById("ocrBtn").addEventListener("click", async () => {
   }
 });
 
-render(SAMPLE);
+render([]);
 </script>
 </body>
 </html>
