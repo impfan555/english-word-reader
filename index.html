@@ -387,7 +387,7 @@ async function runOcr() {
   } catch (e) {
     ocrStatus.textContent = "読み取りに失敗しました。通信環境を確認するか、単語を直接入力してください。";
   }
-});
+}
 
 for (const [id, valId, fmt] of [["ocrBright","ocrBrightVal",v=>v],["ocrContrast","ocrContrastVal",v=>(v/10).toFixed(1)]]) {
   const el = document.getElementById(id);
