@@ -37,7 +37,7 @@
 </head>
 <body>
 <main>
-  <h1>英単語 発音チェック</h1><p class="lead">試作 v20（smallモデル＋モアレ対策前処理）</p>
+  <h1>英単語 発音チェック</h1><p class="lead">試作 v21（small＋1024pxに縮小）</p>
   <p class="lead">単語をタップすると発音します。辞書の録音音声がある単語はそちらを優先し、ない単語だけスマホの音声合成を使います。</p>
 
   <div class="toolbar">
@@ -240,12 +240,12 @@ async function preprocess(file){
 }
 
 async function shrinkForOcr(file){
-  // カメラ写真は解像度が高くメモリで落ちやすいので、長辺1600pxまで縮小する（端末内処理）
+  // カメラ写真は解像度が高くメモリで落ちやすいので、長辺1024pxまで縮小する（端末内処理）
   try {
     const bmp = await createImageBitmap(file);
     const maxSide = Math.max(bmp.width, bmp.height);
-    if (maxSide <= 1600) return file;
-    const scale = 1600 / maxSide;
+    if (maxSide <= 1024) return file;
+    const scale = 1024 / maxSide;
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(bmp.width * scale);
     canvas.height = Math.round(bmp.height * scale);
