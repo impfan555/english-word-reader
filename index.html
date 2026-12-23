@@ -37,7 +37,7 @@
 </head>
 <body>
 <main>
-  <h1>英単語 発音チェック</h1><p class="lead">試作 v25（明るさ50・コントラスト2.0）</p>
+  <h1>英単語 発音チェック</h1><p class="lead">試作 v26（画像の周りに白余白）</p>
   <p class="lead">単語をタップすると発音します。辞書の録音音声がある単語はそちらを優先し、ない単語だけスマホの音声合成を使います。</p>
 
   <div class="toolbar">
@@ -280,10 +280,12 @@ async function splitForOcr(file){
 async function moirePreprocess(file){
   // 軽いぼかしでモアレを消し、コントラストを上げる（端末内処理）
   const bmp = await createImageBitmap(await shrinkForOcr(file));
+  const pad = Math.round(Math.max(bmp.width, bmp.height) * 0.06);
   const canvas = document.createElement("canvas");
-  canvas.width = bmp.width; canvas.height = bmp.height;
+  canvas.width = bmp.width + pad * 2; canvas.height = bmp.height + pad * 2;
   const ctx = canvas.getContext("2d");
-  ctx.drawImage(bmp, 0, 0);
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bmp, pad, pad);
   // ctx.filter は Safari で効かないのでピクセル処理でグレースケール＋コントラスト
   const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const d = img.data;
