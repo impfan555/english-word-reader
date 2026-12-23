@@ -37,7 +37,7 @@
 </head>
 <body>
 <main>
-  <h1>英単語 発音チェック</h1><p class="lead">試作 v34（意味取得先を変更）</p>
+  <h1>英単語 発音チェック</h1><p class="lead">試作 v35（英和辞書を埋め込み）</p>
   <p class="lead">単語をタップすると発音します。辞書の録音音声がある単語はそちらを優先し、ない単語だけスマホの音声合成を使います。</p>
 
   <div class="toolbar">
@@ -401,10 +401,8 @@ async function autoMeanings() {
     let meaning = SAMPLE_MEANINGS[word.toLowerCase()] || "";
     if (!meaning) {
       try {
-        const res = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ja&dt=t&q=" + encodeURIComponent(word));
-        const json = await res.json();
-        meaning = (json && json[0] && json[0][0] && json[0][0][0] || "").trim();
-        if (meaning.toLowerCase() === word.toLowerCase()) meaning = "";
+        if (!window.EJDICT) await loadScript("dict.js");
+        meaning = (window.EJDICT && window.EJDICT[word.toLowerCase()]) || "";
       } catch (e) { /* 取得できなければ空のまま */ }
     }
     out.push(meaning ? word + " = " + meaning : word);
