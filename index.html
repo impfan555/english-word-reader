@@ -37,7 +37,7 @@
 </head>
 <body>
 <main>
-  <h1>英単語 発音チェック</h1><p class="lead">試作 v16（長い単語の折り返し修正）</p>
+  <h1>英単語 発音チェック</h1><p class="lead">試作 v17（写真を上下に分けてOCR）</p>
   <p class="lead">単語をタップすると発音します。辞書の録音音声がある単語はそちらを優先し、ない単語だけスマホの音声合成を使います。</p>
 
   <div class="toolbar">
@@ -254,6 +254,24 @@ async function shrinkForOcr(file){
   } catch (e) { return file; }
 }
 
+async function splitForOcr(file){
+  // 縦長の表は上下2分割（少し重ねる）して読むと取りこぼしが減る
+  try {
+    const bmp = await createImageBitmap(await shrinkForOcr(file));
+    if (bmp.height < bmp.width * 1.1) return [await shrinkForOcr(file)];
+    const parts = [];
+    const overlap = Math.round(bmp.height * 0.08);
+    const half = Math.ceil(bmp.height / 2);
+    for (const [y0, y1] of [[0, half + overlap], [half - overlap, bmp.height]]) {
+      const canvas = document.createElement("canvas");
+      canvas.width = bmp.width; canvas.height = y1 - y0;
+      canvas.getContext("2d").drawImage(bmp, 0, y0, bmp.width, y1 - y0, 0, 0, bmp.width, y1 - y0);
+      parts.push(await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.92)));
+    }
+    return parts.filter(Boolean);
+  } catch (e) { return [file]; }
+}
+
 document.getElementById("ocrBtn").addEventListener("click", async () => {
   const file = document.getElementById("photo").files[0] || document.getElementById("photoCamera").files[0];
   const ocrStatus = document.getElementById("ocrStatus");
@@ -274,14 +292,21 @@ document.getElementById("ocrBtn").addEventListener("click", async () => {
       textRecognitionModelName: "PP-OCRv6_tiny_rec",
       ortOptions: { backend: "auto" }
     });
-    const [result] = await ocr.predict(await shrinkForOcr(file));
+    const seen = new Set();
+    const lines = [];
+    for (const part of await splitForOcr(file)) {
+      const [result] = await ocr.predict(part);
+      const items = (result.items || [])
+        .map(it => ({ text: (it.text || "").trim(), y: Math.min(...it.poly.map(pt => pt[1])), x: Math.min(...it.poly.map(pt => pt[0])) }))
+        .sort((a, b) => a.y - b.y || a.x - b.x);
+      for (const it of items) {
+        const l = it.text.replace(/^\d+\s*[.)]?\s*/, "").trim();
+        if (/^[A-Za-z][A-Za-z'’ .-]*$/.test(l) && (/[A-Za-z]{2,}/.test(l) || l === "I") && !seen.has(l.toLowerCase())) {
+          seen.add(l.toLowerCase()); lines.push(l);
+        }
+      }
+    }
     if (ocr.dispose) await ocr.dispose();
-    const items = (result.items || [])
-      .map(it => ({ text: (it.text || "").trim(), y: Math.min(...it.poly.map(pt => pt[1])), x: Math.min(...it.poly.map(pt => pt[0])) }))
-      .sort((a, b) => a.y - b.y || a.x - b.x);
-    const lines = items
-      .map(it => it.text.replace(/^\d+\s*[.)]?\s*/, "").trim())
-      .filter(l => /^[A-Za-z][A-Za-z'’ .-]*$/.test(l) && (/[A-Za-z]{2,}/.test(l) || l === "I"));
     if (lines.length) {
       editor.value = lines.join("\n");
       ocrStatus.textContent = lines.length + "行を読み取りました。上の入力欄で確認・修正してから「このリストで表示」を押してください。";
