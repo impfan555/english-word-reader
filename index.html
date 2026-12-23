@@ -37,7 +37,7 @@
 </head>
 <body>
 <main>
-  <h1>英単語 発音チェック</h1><p class="lead">試作 v14（OCRは端末内のみ）</p>
+  <h1>英単語 発音チェック</h1><p class="lead">試作 v15（写真を縮小してからOCR）</p>
   <p class="lead">単語をタップすると発音します。辞書の録音音声がある単語はそちらを優先し、ない単語だけスマホの音声合成を使います。</p>
 
   <div class="toolbar">
@@ -238,6 +238,22 @@ async function preprocess(file){
   } catch (e) { return file; }
 }
 
+async function shrinkForOcr(file){
+  // カメラ写真は解像度が高くメモリで落ちやすいので、長辺1600pxまで縮小する（端末内処理）
+  try {
+    const bmp = await createImageBitmap(file);
+    const maxSide = Math.max(bmp.width, bmp.height);
+    if (maxSide <= 1600) return file;
+    const scale = 1600 / maxSide;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.9));
+    return blob || file;
+  } catch (e) { return file; }
+}
+
 document.getElementById("ocrBtn").addEventListener("click", async () => {
   const file = document.getElementById("photo").files[0] || document.getElementById("photoCamera").files[0];
   const ocrStatus = document.getElementById("ocrStatus");
@@ -258,7 +274,7 @@ document.getElementById("ocrBtn").addEventListener("click", async () => {
       textRecognitionModelName: "PP-OCRv6_tiny_rec",
       ortOptions: { backend: "auto" }
     });
-    const [result] = await ocr.predict(file);
+    const [result] = await ocr.predict(await shrinkForOcr(file));
     if (ocr.dispose) await ocr.dispose();
     const items = (result.items || [])
       .map(it => ({ text: (it.text || "").trim(), y: Math.min(...it.poly.map(pt => pt[1])), x: Math.min(...it.poly.map(pt => pt[0])) }))
