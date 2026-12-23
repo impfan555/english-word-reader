@@ -37,7 +37,7 @@
 </head>
 <body>
 <main>
-  <h1>英単語 発音チェック</h1><p class="lead">試作 v27（検出しきい値を下げる）</p>
+  <h1>英単語 発音チェック</h1><p class="lead">試作 v28（検出上限は960に戻す）</p>
   <p class="lead">単語をタップすると発音します。辞書の録音音声がある単語はそちらを優先し、ない単語だけスマホの音声合成を使います。</p>
 
   <div class="toolbar">
@@ -326,7 +326,7 @@ document.getElementById("ocrBtn").addEventListener("click", async () => {
     const seen = new Set();
     const lines = [];
     for (const part of [await moirePreprocess(file)]) {
-      const [result] = await ocr.predict(part, { textDetLimitSideLen: 1280, textDetBoxThresh: 0.45, textDetThresh: 0.25 });
+      const [result] = await ocr.predict(part, { textDetBoxThresh: 0.45, textDetThresh: 0.25 });
       const items = (result.items || [])
         .map(it => ({ text: (it.text || "").trim(), y: Math.min(...it.poly.map(pt => pt[1])), x: Math.min(...it.poly.map(pt => pt[0])) }))
         .sort((a, b) => a.y - b.y || a.x - b.x);
