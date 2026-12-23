@@ -37,7 +37,7 @@
 </head>
 <body>
 <main>
-  <h1>英単語 発音チェック</h1><p class="lead">試作 v17（写真を上下に分けてOCR）</p>
+  <h1>英単語 発音チェック</h1><p class="lead">試作 v18（全体＋分割の両方でOCR）</p>
   <p class="lead">単語をタップすると発音します。辞書の録音音声がある単語はそちらを優先し、ない単語だけスマホの音声合成を使います。</p>
 
   <div class="toolbar">
@@ -268,7 +268,7 @@ async function splitForOcr(file){
       canvas.getContext("2d").drawImage(bmp, 0, y0, bmp.width, y1 - y0, 0, 0, bmp.width, y1 - y0);
       parts.push(await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.92)));
     }
-    return parts.filter(Boolean);
+    return [await shrinkForOcr(file), ...parts.filter(Boolean)];
   } catch (e) { return [file]; }
 }
 
