@@ -37,7 +37,7 @@
 </head>
 <body>
 <main>
-  <h1>英単語 発音チェック</h1><p class="lead">試作 v31（明るさ105・コントラスト4.0）</p>
+  <h1>英単語 発音チェック</h1><p class="lead">試作 v33（意味は自動で付く）</p>
   <p class="lead">単語をタップすると発音します。辞書の録音音声がある単語はそちらを優先し、ない単語だけスマホの音声合成を使います。</p>
 
   <div class="toolbar">
@@ -337,7 +337,7 @@ document.getElementById("ocrBtn").addEventListener("click", async () => {
     }
     if (ocr.dispose) await ocr.dispose();
     if (lines.length) {
-      editor.value = lines.join("\n");
+      editor.value = lines.join("\n"); autoMeanings();
       ocrStatus.textContent = lines.length + "行を読み取りました。上の入力欄で確認・修正してから「このリストで表示」を押してください。";
       editor.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
@@ -378,7 +378,7 @@ document.getElementById("ocrBtn").addEventListener("click", async () => {
         .filter(line => /[A-Za-z]{2,}/.test(line));
     }
     if (!finalLines.length) { ocrStatus.textContent = "英語が読み取れませんでした。明るい場所で、表が画面いっぱいになるように写してみてください。"; return; }
-    editor.value = finalLines.join("\n");
+    editor.value = finalLines.join("\n"); autoMeanings();
     ocrStatus.textContent = finalLines.length + "行を読み取りました。上の入力欄で確認・修正してから「このリストで表示」を押してください。";
     editor.scrollIntoView({ behavior: "smooth", block: "center" });
   } catch (e) {
@@ -390,6 +390,28 @@ for (const [id, valId, fmt] of [["ocrBright","ocrBrightVal",v=>v],["ocrContrast"
   const el = document.getElementById(id);
   if (el) el.addEventListener("input", () => { document.getElementById(valId).textContent = fmt(el.value); });
 }
+
+async function autoMeanings() {
+  const lines = editor.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if (!lines.length) return;
+  const out = [];
+  for (const line of lines) {
+    if (/[=＝]/.test(line)) { out.push(line); continue; }
+    const word = line.trim();
+    let meaning = SAMPLE_MEANINGS[word.toLowerCase()] || "";
+    if (!meaning) {
+      try {
+        const res = await fetch("https://api.mymemory.translated.net/get?q=" + encodeURIComponent(word) + "&langpair=en|ja");
+        const json = await res.json();
+        meaning = (json && json.responseData && json.responseData.translatedText || "").trim();
+        if (meaning.toLowerCase() === word.toLowerCase()) meaning = "";
+      } catch (e) { /* 取得できなければ空のまま */ }
+    }
+    out.push(meaning ? word + " = " + meaning : word);
+  }
+  editor.value = out.join("\n");
+}
+
 render([]);
 </script>
 </body>
