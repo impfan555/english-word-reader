@@ -37,7 +37,7 @@
 </head>
 <body>
 <main>
-  <h1>英単語 発音チェック</h1><p class="lead">試作 v13（最初は空っぽ）</p>
+  <h1>英単語 発音チェック</h1><p class="lead">試作 v14（OCRは端末内のみ）</p>
   <p class="lead">単語をタップすると発音します。辞書の録音音声がある単語はそちらを優先し、ない単語だけスマホの音声合成を使います。</p>
 
   <div class="toolbar">
@@ -272,35 +272,9 @@ document.getElementById("ocrBtn").addEventListener("click", async () => {
       editor.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
-    ocrStatus.textContent = "端末内OCRで読めなかったので、外部OCRで試します…";
+    ocrStatus.textContent = "端末内OCRで読めなかったので、別の端末内OCRで試します…";
   } catch (e) {
-    ocrStatus.textContent = "端末内OCRが使えませんでした（" + (e && e.message ? e.message : e) + "）。外部OCRで試します…";
-  }
-  // 高精度OCR（OCR.space）。画像はOCRサーバーへ送られます。
-  try {
-    const fd = new FormData();
-    fd.append("file", file);
-    fd.append("apikey", "helloworld");
-    fd.append("language", "jpn");
-    fd.append("isTable", "true");
-    fd.append("OCREngine", "2");
-    const res = await fetch("https://api.ocr.space/parse/image", { method: "POST", body: fd });
-    const json = await res.json();
-    const text = json && json.ParsedResults && json.ParsedResults[0] && json.ParsedResults[0].ParsedText;
-    if (text) {
-      const lines = text.split(/\r?\n/)
-        .map(l => l.replace(/^\s*\d+\s*[.)]?\s*/, "").trim())
-        .filter(l => /^[A-Za-z][A-Za-z'’ .-]*$/.test(l) && (/[A-Za-z]{2,}/.test(l) || l === "I"));
-      if (lines.length) {
-        editor.value = lines.join("\n");
-        ocrStatus.textContent = lines.length + "行を読み取りました。上の入力欄で確認・修正してから「このリストで表示」を押してください。";
-        editor.scrollIntoView({ behavior: "smooth", block: "center" });
-        return;
-      }
-    }
-    ocrStatus.textContent = "高精度OCRで読めなかったので、端末内OCRで試します…";
-  } catch (e) {
-    ocrStatus.textContent = "高精度OCRに接続できなかったので、端末内OCRで試します…";
+    ocrStatus.textContent = "端末内OCRが使えませんでした（" + (e && e.message ? e.message : e) + "）。別の端末内OCRで試します…";
   }
   try {
     if (!window.Tesseract) await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js");
