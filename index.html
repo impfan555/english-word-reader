@@ -17,10 +17,10 @@
   .status{font-size:13px;color:var(--muted);min-height:1.4em;margin:0 0 10px}
   .words{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   @media (max-width:380px){.words{grid-template-columns:1fr}}
-  .word{text-align:left;border-radius:16px;padding:14px 14px 12px;display:block;width:100%}
+  .word{min-width:0;text-align:left;border-radius:16px;padding:14px 14px 12px;display:block;width:100%}
   .word:active{transform:scale(.99)}
   .word .no{font-size:12px;color:var(--muted)}
-  .word .ja{display:block;font-size:15px;color:var(--muted);margin:1px 0 4px}.word .en{display:block;font-size:24px;font-weight:750;line-height:1.25;margin:2px 0;overflow-wrap:anywhere}
+  .word .ja{display:block;overflow-wrap:anywhere;word-break:break-word;font-size:15px;color:var(--muted);margin:1px 0 4px}.word .en{display:block;font-size:24px;font-weight:750;line-height:1.25;margin:2px 0;overflow-wrap:anywhere}
   .word .meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted);min-height:1.5em}
   .badge{border-radius:999px;padding:2px 8px;background:#eef0f3}
   .badge.recorded{background:var(--ok-soft);color:var(--ok);font-weight:700}
@@ -28,7 +28,7 @@
   section{margin-top:26px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
   section h2{font-size:17px;margin:0 0 8px}
   section p{font-size:13px;color:var(--muted);line-height:1.65}
-  textarea{width:100%;min-height:150px;font:16px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid var(--line);border-radius:12px;padding:10px}
+  textarea{width:100%;white-space:pre-wrap;overflow-wrap:anywhere;min-height:150px;font:16px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid var(--line);border-radius:12px;padding:10px}
   .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
   .primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
   input[type=file]{max-width:100%;font-size:14px}
@@ -37,7 +37,7 @@
 </head>
 <body>
 <main>
-  <h1>英単語 発音チェック</h1><p class="lead">試作 v15（写真を縮小してからOCR）</p>
+  <h1>英単語 発音チェック</h1><p class="lead">試作 v16（長い単語の折り返し修正）</p>
   <p class="lead">単語をタップすると発音します。辞書の録音音声がある単語はそちらを優先し、ない単語だけスマホの音声合成を使います。</p>
 
   <div class="toolbar">
