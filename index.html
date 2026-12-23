@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>英単語 発音チェック（試作）</title>
+<title>英単語発音くん</title>
 <style>
-  :root{color-scheme:light;--ink:#20242b;--muted:#68707d;--line:#e3e6eb;--accent:#e4572e;--accent-soft:#fff1ec;--ok:#177245;--ok-soft:#eaf7f0}
+  :root{color-scheme:light;--ink:#20242b;--muted:#68707d;--line:#e3e6eb;--accent:#7ab648;--accent-soft:#f0f7e6;--ok:#177245;--ok-soft:#eaf7f0}
   *{box-sizing:border-box}
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;color:var(--ink);background:#f7f8fa}
   main{max-width:640px;margin:0 auto;padding:18px 14px 40px}
@@ -15,9 +15,9 @@
   button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;cursor:pointer}
   button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
   .status{font-size:13px;color:var(--muted);min-height:1.4em;margin:0 0 10px}
-  .words{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .words{display:grid;grid-template-columns:1fr;gap:12px}
   @media (max-width:380px){.words{grid-template-columns:1fr}}
-  .word{min-width:0;text-align:left;border-radius:16px;padding:14px 14px 12px;display:block;width:100%}
+  .word{position:relative;min-width:0;text-align:left;border-radius:18px;padding:16px 84px 14px 18px;display:block;width:100%;background:#fff}.word::after{content:"▶";position:absolute;right:18px;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px}
   .word:active{transform:scale(.99)}
   .word .no{font-size:12px;color:var(--muted)}
   .word .ja{display:block;overflow-wrap:anywhere;word-break:break-word;font-size:15px;color:var(--muted);margin:1px 0 4px}.word .en{display:block;font-size:24px;font-weight:750;line-height:1.25;margin:2px 0;overflow-wrap:anywhere}
@@ -37,14 +37,20 @@
 </head>
 <body>
 <main>
-  <h1>英単語 発音チェック</h1><p class="lead">試作 v35（英和辞書を埋め込み）</p>
-  <p class="lead">単語をタップすると発音します。辞書の録音音声がある単語はそちらを優先し、ない単語だけスマホの音声合成を使います。</p>
-
+  <h1 style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--line);padding-bottom:10px">英単語発音くん <span style="font-size:14px;color:var(--muted);font-weight:400">ver 1.0.0</span></h1>
+  <label style="display:flex;align-items:center;gap:16px;border:2px solid var(--line);border-radius:20px;padding:22px 20px;margin:18px 0 6px;background:#fff;cursor:pointer;font-size:22px;font-weight:700">
+    <span aria-hidden="true" style="font-size:34px;color:var(--accent)">📷</span>写真から読み込み
+    <input id="photoCamera" type="file" accept="image/*" capture="environment" style="display:none">
+  </label>
+  <p style="text-align:right;margin:0"><label style="font-size:13px;color:var(--muted);text-decoration:underline;cursor:pointer">画像ファイルから選ぶ<input id="photo" type="file" accept="image/*" style="display:none"></label></p>
+  <div id="ocrSteps" style="display:none;margin:14px 4px;font-size:17px;line-height:2"></div>
+  <p id="ocrStatus" aria-live="polite" style="color:var(--muted);font-size:14px"></p>
   <div class="toolbar">
     <button id="slowBtn" type="button" aria-pressed="false">ゆっくり再生</button>
     <button id="stopBtn" type="button">止める</button>
   </div>
   <p class="status" id="status" aria-live="polite"></p>
+  <p id="tapHint" style="display:none;text-align:center;color:var(--muted);border-top:2px solid var(--line);padding-top:14px">単語をタップして発音</p>
   <div class="words" id="words"></div>
 
   <section>
@@ -57,28 +63,17 @@
     </div>
   </section>
 
-  <section>
-    <h2>写真から取り込む（試作）</h2>
-    <p>写真はこの端末の中で文字認識します。サーバーには送りません。読み取り結果は上の入力欄に入るので、必ず確認・修正してから「このリストで表示」を押してください。英語の列だけを写すと精度が上がります。</p>
-    <div class="row">
-      <label>カメラで撮る <input id="photoCamera" type="file" accept="image/*" capture="environment"></label>
-    </div>
-    <div class="row">
-      <label>画像を選ぶ <input id="photo" type="file" accept="image/*"></label>
-    </div>
-    <div class="row">
-      <button id="ocrBtn" type="button">写真を読み取る</button>
-    </div>
-    <p id="ocrStatus" aria-live="polite"></p>
+  <details style="margin-top:18px"><summary style="color:var(--muted);font-size:13px">読み取りの調整（先生用）</summary>
     <div style="margin-top:10px;display:grid;gap:6px">
       <label>明るさ <input type="range" id="ocrBright" min="-80" max="120" value="105"> <span id="ocrBrightVal">105</span></label>
       <label>コントラスト <input type="range" id="ocrContrast" min="10" max="40" value="40"> <span id="ocrContrastVal">4.0</span></label>
     </div>
     <img id="ocrDebug" alt="OCR前処理後の画像（デバッグ用）" style="display:none;max-width:100%;border:1px solid var(--line);border-radius:12px;margin-top:10px">
-  </section>
+  </details>
 
   <footer>
-    試作版です。発音記号と録音音声の取得には Free Dictionary API を使い、検索する単語だけを送信します。録音がない・取得できない単語は音声合成に切り替わります。read / live / wind のように読み方が変わる単語は、教材に合わせて先生側で確認してください。このファイル1つで動く静的ページなので、GitHub Pages や Cloudflare Pages などへそのまま移せます。
+    写真はこの端末の中で文字認識し、サーバーには送りません。発音記号と録音音声の取得には Free Dictionary API を使い、検索する単語だけを送信します。録音がない・取得できない単語は音声合成に切り替わります。日本語の意味は英和辞書データ（EJDict、パブリックドメイン）を使っています。読み取り結果は必ず確認してください。<br>
+    <span style="display:block;text-align:center;margin-top:8px">©2026 そうめい塾</span>
   </footer>
 </main>
 
@@ -301,7 +296,15 @@ async function moirePreprocess(file){
   return blob || file;
 }
 
-document.getElementById("ocrBtn").addEventListener("click", async () => {
+for (const id of ["photo","photoCamera"]) {
+  document.getElementById(id).addEventListener("change", () => {
+    const steps = document.getElementById("ocrSteps");
+    steps.style.display = "block";
+    steps.innerHTML = "✓ 画像を読み込みました<br>◌ 英単語を検出中……";
+    runOcr();
+  });
+}
+async function runOcr() {
   const file = document.getElementById("photo").files[0] || document.getElementById("photoCamera").files[0];
   const ocrStatus = document.getElementById("ocrStatus");
   if (!file) { ocrStatus.textContent = "先に写真を選んでください。"; return; }
@@ -337,7 +340,7 @@ document.getElementById("ocrBtn").addEventListener("click", async () => {
     }
     if (ocr.dispose) await ocr.dispose();
     if (lines.length) {
-      editor.value = lines.join("\n"); autoMeanings();
+      editor.value = lines.join("\n"); document.getElementById("ocrSteps").innerHTML = "✓ 画像を読み込みました<br>✓ " + lines.length + "語 検出しました！"; await autoMeanings(); document.getElementById("applyBtn").click();
       ocrStatus.textContent = lines.length + "行を読み取りました。上の入力欄で確認・修正してから「このリストで表示」を押してください。";
       editor.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
@@ -378,7 +381,7 @@ document.getElementById("ocrBtn").addEventListener("click", async () => {
         .filter(line => /[A-Za-z]{2,}/.test(line));
     }
     if (!finalLines.length) { ocrStatus.textContent = "英語が読み取れませんでした。明るい場所で、表が画面いっぱいになるように写してみてください。"; return; }
-    editor.value = finalLines.join("\n"); autoMeanings();
+    editor.value = finalLines.join("\n"); document.getElementById("ocrSteps").innerHTML = "✓ 画像を読み込みました<br>✓ " + finalLines.length + "語 検出しました！"; await autoMeanings(); document.getElementById("applyBtn").click();
     ocrStatus.textContent = finalLines.length + "行を読み取りました。上の入力欄で確認・修正してから「このリストで表示」を押してください。";
     editor.scrollIntoView({ behavior: "smooth", block: "center" });
   } catch (e) {
